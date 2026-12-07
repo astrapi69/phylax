@@ -116,11 +116,17 @@ Rules:
 npm version <patch|minor|major> --no-git-tag-version
 ```
 
-Then commit:
+Then commit, and open the release pull request into `main`. Every text of these steps (commit
+and tag messages, pull request titles and bodies, release notes) is written with the file tool,
+not with `echo` or a heredoc, into `../_work/` beside the release worktree under
+`../phylax-worktrees/`, and passed from that file (`-F`, `--body-file`, `--notes-file`,
+`--title "$(cat ...)"`), never written out in the command:
 
 ```bash
 git add package.json package-lock.json CHANGELOG.md
-git commit -m "chore(release): v0.2.0"
+git commit -F ../_work/release-commit.txt   # the file holds: chore(release): v0.2.0
+git push -u origin release/v0.2.0
+gh pr create --base main --title "$(cat ../_work/release-commit.txt)" --body-file ../_work/release-pr-body.md
 ```
 
 ---
@@ -131,7 +137,7 @@ After the release pull request has merged into `main`:
 
 ```bash
 git checkout main && git pull --ff-only
-git tag -a v0.2.0 -m "Release v0.2.0"
+git tag -a v0.2.0 -F ../_work/release-tag.txt   # the file holds: Release v0.2.0
 git push origin v0.2.0
 ```
 
@@ -142,7 +148,10 @@ branch that merges `main` (merge commit, never squashed):
 git checkout --no-track -b chore/merge-main-v0.2.0 origin/develop
 git merge --no-ff origin/main
 git push -u origin chore/merge-main-v0.2.0
+gh pr create --base develop --title "$(cat ../_work/merge-main-title.txt)" --body-file ../_work/merge-main-body.md
 ```
+
+The title file holds `chore: merge main into develop after release v0.2.0`.
 
 ---
 
@@ -160,7 +169,14 @@ Verify the deployed URL serves the new version: open in incognito, check the ver
 
 ## Step 8: GitHub Release
 
-Create a GitHub Release from the tag. Body = the CHANGELOG section for this version. Mark as "Latest release".
+Create a GitHub Release from the tag. Body = the CHANGELOG section for this version, written
+to a file first. Mark as "Latest release":
+
+```bash
+gh release create v0.2.0 --verify-tag --latest --title "$(cat ../_work/release-title.txt)" --notes-file ../_work/release-notes.md
+```
+
+The title file holds `v0.2.0`, as the earlier releases are titled.
 
 ---
 
